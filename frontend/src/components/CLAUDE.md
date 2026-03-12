@@ -46,6 +46,12 @@ App.tsx
   shared/MeetingInviteCard.tsx       Inline meeting invite card for embedding in done modal (non-positioned, flow layout)
   shared/LevelBadge.tsx             System level badge (Explorer/Builder/Architect) in header
   shared/ImpactPreview.tsx          Pre-execution impact preview card (task estimate, complexity, heaviest reqs)
+  shared/AccessibilityToggle.tsx    One-click button in header; cycles Default → Dyslexia → ADHD → Both modes (emoji + label)
+  shared/BionicText.tsx             Renders text with bold first-half of each word when bionicReading setting is on
+  Multiplayer/RoomLobby.tsx         Full lobby flow: start screen (name input + create/join), join screen (RoomCodeInput), lobby screen (room code display + PlayerList)
+  Multiplayer/RoomCodeInput.tsx     4-digit code entry; auto-advances focus between boxes, backspace navigates back, inputMode="numeric"
+  Multiplayer/PlayerList.tsx        Animated player cards with avatar, name, host crown, ready checkmark, connection status
+  Multiplayer/CompetitionOverlay.tsx  Fixed right-side leaderboard during build; sorted by progress, animated progress bars, medal icons, collapsible
   shared/HealthGradeCard.tsx        Reusable health grade display (letter grade, score, 4-part breakdown bars). compact prop for canvas embedding. Used by HealthDashboard and BlueprintCanvas.
   shared/DisplayThemePreview.tsx    BOX-3 display theme preview (320x240 ratio, theme colors, avatar style)
   shared/EsptoolFlashStep.tsx       Esptool flash progress UI (port detection, manual override, progress bar)

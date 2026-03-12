@@ -8,6 +8,8 @@ Express 5 + TypeScript server. Orchestrates AI agent teams via the Claude Agent 
 - ws 8 (WebSocket), simple-git 3, serialport 12, @anthropic-ai/sdk, @anthropic-ai/claude-agent-sdk, openai (STT/TTS)
 - Zod 4 (NuggetSpec validation)
 - archiver 7 (zip streaming for nugget export)
+- drizzle-orm + postgres.js (Supabase Postgres persistence)
+- jsonwebtoken (Supabase JWT verification)
 - Vitest (tests)
 
 ## Structure
@@ -21,6 +23,8 @@ src/
     skills.ts            /api/skills/* endpoints (run, answer, list)
     workspace.ts         /api/workspace/* endpoints (save, load design files)
     devices.ts           /api/devices endpoint (list device plugin manifests)
+    multiplayer.ts       /api/rooms/* endpoints (create, join, leave, ready, progress, start, end, results)
+    profile.ts           /api/me/* endpoints (profile, builds, skills, concepts, progression, stats, streak, races)
     meetings.ts          /api/sessions/:id/meetings/* endpoints (accept, decline, message, end)
     runtime.ts           /v1/agents/* endpoints (provision, update, delete, turn, history, heartbeat)
     specGraph.ts         /api/spec-graph/* endpoints (CRUD, compose, impact, interfaces)
@@ -58,6 +62,12 @@ src/
     meetingRegistry.ts   Meeting type registry + trigger engine for build events
     meetingService.ts    In-memory meeting session lifecycle management
     meetingAgentService.ts  Claude-powered agent responses for meeting chat (Haiku)
+    multiplayer/
+      roomTypes.ts       Multiplayer type definitions: Room, Player, PlayerProgress, Challenge, CompetitionResult, SignalingMessage
+      roomManager.ts     In-memory room lifecycle: create/join/leave/progress/compete/results. Auto-cleanup after 2h.
+    buildRecorder.ts     Fire-and-forget build recorder: persists completed build to Supabase (build row, concepts, skill XP, level progression, streak)
+    skillScorer.ts       Computes XP deltas for 9 skill dimensions from a completed build's signals
+    streakService.ts     Activity streak tracking: consecutive day detection, resets on 2+ day gap
     meetingMaterializer.ts  Materializes canvas data into real workspace files (HTML, JSON, Markdown)
     taskMeetingTypes.ts  Task-level meeting types (design review before art/visual tasks)
     systemLevelService.ts  Progressive mastery level flags (Explorer/Builder/Architect)
@@ -104,6 +114,12 @@ src/
     reviewerAgent.ts     Reviewer role prompt template
     teaching.ts          Teaching moment curriculum and templates
     narratorAgent.ts     Narrator role prompt for build event narration
+  db/
+    schema.ts            Drizzle ORM schema: users, builds, concepts_learned, skill_scores, race_results, activity_streaks
+    client.ts            Lazy singleton Drizzle client (returns null when DATABASE_URL not set — anonymous mode)
+    migrate.ts           Standalone migration runner: npx tsx src/db/migrate.ts
+  middleware/
+    authMiddleware.ts    Three-tier auth: Supabase JWT → Legacy UUID → 401. Sets req.user and req.isAnonymous.
   utils/
     dag.ts               Task DAG with Kahn's topological sort, cycle detection
     contextManager.ts    Builds file manifests, nugget context, structural digests, state snapshots
@@ -171,6 +187,23 @@ src/
 | POST | /v1/agents/:id/study/quiz | Generate quiz (x-api-key auth) |
 | POST | /v1/agents/:id/study/answer | Submit quiz answer (x-api-key auth) |
 | WS | /v1/agents/:id/stream?api_key= | Streaming conversation turn (WebSocket, text + audio) |
+| GET | /api/me | User profile + current level (JWT required) |
+| GET | /api/me/builds | Recent build history (JWT required) |
+| GET | /api/me/skills | Skill scores + levels for all 9 dimensions (JWT required) |
+| GET | /api/me/concepts | Concepts learned across all builds (JWT required) |
+| GET | /api/me/progression | Level progress and advancement criteria (JWT required) |
+| GET | /api/me/stats | Aggregate build stats (JWT required) |
+| GET | /api/me/streak | Activity streak (current + longest) (JWT required) |
+| GET | /api/me/races | Race history (JWT required) |
+| POST | /api/rooms | Create multiplayer room (returns 4-digit code + room data) |
+| POST | /api/rooms/:code/join | Join room by code (returns players list) |
+| GET | /api/rooms/:code | Get room info (players, state, settings) |
+| POST | /api/rooms/:code/leave | Leave room |
+| POST | /api/rooms/:code/ready | Set player ready state |
+| POST | /api/rooms/:code/progress | Update player build progress |
+| POST | /api/rooms/:code/start | Start competition (host only, requires challenge) |
+| POST | /api/rooms/:code/end | End competition, compute results |
+| GET | /api/rooms/:code/results | Get results (room must be in results state) |
 | POST | /api/spec-graph | Create new Spec Graph |
 | GET | /api/spec-graph/:id | Get full graph (nodes + edges) |
 | DELETE | /api/spec-graph/:id | Delete graph |
@@ -197,6 +230,8 @@ Client sends `turn` (text) or `audio_turn` (audio) messages. Server responds wit
 
 ## Key Patterns
 
+- **Auth**: Three-tier token hierarchy — (1) Supabase JWT verified with `SUPABASE_JWT_SECRET` → sets `req.user = { id, email }`; (2) Legacy UUID token (Electron) → anonymous mode, `req.isAnonymous = true`; (3) 401. Implemented in `middleware/authMiddleware.ts` (`createAuthMiddleware(legacyToken)`). Graceful degradation: anonymous builds work unchanged; `recordBuild` is a no-op without `req.user`.
+- **Build recording**: `buildRecorder.recordBuild(userId, input)` called fire-and-forget from `sessions.ts` after `orchestrator.run()` completes. Only runs when `req.user` is set (authenticated). Never throws — errors are swallowed. Records build row, concepts learned, skill XP deltas, level progression check, and activity streak.
 - **Session state**: In-memory Maps with optional JSON persistence for checkpoint/recovery. Cleanup timer (5 min) starts on WS connect; cancelled at build start, re-armed in `.finally()` after build completes. Meeting activity (accept, message, end), kid-initiated meeting starts, and fix/launch requests also reset the timer. `impactEstimate` and `boundaryAnalysis` persisted on session during plan phase for Blueprint meeting context.
 - **NuggetSpec validation**: Zod schema validates at `/api/sessions/:id/start` (string caps, array limits, portal command allowlist).
 - **SDK query per task**: Each agent task calls `query()` from `@anthropic-ai/claude-agent-sdk` with `permissionMode: 'bypassPermissions'`. Default `maxTurns=25` (`MAX_TURNS_DEFAULT`). On retry, grants 10 additional turns per attempt (`MAX_TURNS_RETRY_INCREMENT`), so retries progress: 25 → 35 → 45.

@@ -8,6 +8,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import archiver from 'archiver';
 import { randomUUID } from 'node:crypto';
 import { Orchestrator } from '../services/orchestrator.js';
+import { recordBuild } from '../services/buildRecorder.js';
 import { AgentRunner } from '../services/agentRunner.js';
 import { SkillRunner } from '../services/skillRunner.js';
 import { NuggetSpecSchema, detectTruncations } from '../utils/specValidator.js';
@@ -195,6 +196,7 @@ export function createSessionRouter({ store, sendEvent, hardwareService, deviceR
 
     let cancelled = false;
     const sessionId = req.params.id;
+    const startedAt = new Date();
     store.cancelCleanup(sessionId); // Don't clean up during build
     const promise = orchestrator.run(spec);
     promise
@@ -203,6 +205,17 @@ export function createSessionRouter({ store, sendEvent, hardwareService, deviceR
       })
       .finally(() => {
         store.scheduleCleanup(sessionId); // Re-arm after build completes
+        // Record build for authenticated users (fire-and-forget)
+        const userId = req.user?.id;
+        if (userId) {
+          const summary = orchestrator.getBuildSummary();
+          recordBuild(userId, {
+            sessionId,
+            ...summary,
+            startedAt,
+            finishedAt: new Date(),
+          });
+        }
       });
 
     entry.cancelFn = () => {

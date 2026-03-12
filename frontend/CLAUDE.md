@@ -7,6 +7,7 @@ React 19 + TypeScript + Vite SPA. Visual block editor (Blockly) for composing nu
 - React 19.2, Vite 7.3, TypeScript 5.9, Tailwind CSS 4
 - Blockly 12.3 (block editor), @xyflow/react 12.10 (task DAG viz), elkjs (graph layout)
 - JSZip 3 (nugget file save/load)
+- @supabase/supabase-js (auth + session management)
 - Vitest + Testing Library (tests)
 
 ## Structure
@@ -25,10 +26,12 @@ src/
     Rules/                   Rules editor modal + template library
     Portals/                 Portals editor modal + registry
     Meeting/                 Agent Meeting framework: MeetingModal (composes ChatPanel+CanvasPanel+MeetingLayout), canvasRegistry, DefaultCanvas, ThemePickerCanvas, BugDetectiveCanvas, BlueprintCanvas, CampaignCanvas, ExplainItCanvas, InterfaceDesignerCanvas, LaunchPadCanvas, AgentStudioCanvas, FacePreview
+    Multiplayer/             Multiplayer race mode: RoomLobby (create/join flow), RoomCodeInput (4-digit auto-advance), PlayerList (animated cards), CompetitionOverlay (live leaderboard sidebar with animated progress bars)
+    Profile/                 User profile: ProfilePage, LoginModal (Supabase email auth), SkillRadar (SVG spider), LevelProgressBar, StreakBadge, StatsOverview, BuildTimeline, ConceptsGrid
     SystemPanel/             System main tab: architecture explorer (spec view pre-build, task list + detail during/post-build)
     TestPanel/               Tests main tab: TestPanel, TestList, AddTestForm (behavioral test management)
     TeamPanel/               Persistent Team tab: TeamPanel, TeamMemberList, TeamConversation (reuses ChatPanel+CanvasPanel)
-    shared/                  MainTabBar (workspace/mission/team), GoButton, ModalHost, HumanGateModal, QuestionModal, TeachingToast, AgentAvatar, ReadinessBadge, ExamplePickerModal, DirectoryPickerModal, FlashWizardModal, MeetingInviteToast (auto-dismiss preserves invite), DisplayThemePreview, EsptoolFlashStep, ImpactPreview
+    shared/                  MainTabBar (workspace/mission/team), GoButton, ModalHost, HumanGateModal, QuestionModal, TeachingToast, AgentAvatar, ReadinessBadge, ExamplePickerModal, DirectoryPickerModal, FlashWizardModal, MeetingInviteToast (auto-dismiss preserves invite), DisplayThemePreview, EsptoolFlashStep, ImpactPreview, AccessibilityToggle (one-click mode cycler in header), BionicText (bionic reading renderer)
   hooks/
     useBuildSession.ts       Build session state via useReducer (typed actions + reducer)
     useWorkspaceIO.ts        Workspace file I/O: open/save/load nugget, open folder, select example, syncDesignToStorage
@@ -38,6 +41,12 @@ src/
     useWebSocket.ts          WebSocket connection with auto-reconnect (3s interval)
     useMeetingSession.ts     Meeting session state via useReducer + WebSocket events
     useSystemLevel.ts        Extract system level from NuggetSpec for feature gating
+  contexts/
+    BuildSessionContext.tsx  Build session state provider (wraps useBuildSession)
+    MeetingContext.tsx        Meeting session state provider (wraps useMeetingSession)
+    WorkspaceContext.tsx      Workspace I/O state provider (wraps useWorkspaceIO + useSystemLevel)
+    AccessibilityContext.tsx  Global accessibility settings (mode, bionic reading, overlay, font size). CSS vars applied to html element. Persisted to localStorage. cycleMode() applies full mode preset in one call.
+    AuthContext.tsx           Supabase session management: user, session, signInWithEmail, signUpWithEmail, signOut. Syncs Supabase JWT into apiClient.setAuthToken() on auth state change. Gracefully no-ops when VITE_SUPABASE_URL/VITE_SUPABASE_ANON_KEY not set.
   lib/
     nuggetFile.ts            .elisa nugget file save/load utilities (JSZip-based)
     playChime.ts             Web Audio API two-tone chime for board detection events
@@ -45,8 +54,9 @@ src/
     terminology.ts           Kid-friendly term mappings (technical -> friendly labels)
     deviceBlocks.ts          Dynamic Blockly block registration from device plugin manifests
     examples/                Bundled example nuggets (ES modules, offline-ready, device-gated via requiredDevices)
+    supabaseClient.ts        Supabase singleton (null when env vars missing — anonymous mode unchanged)
   types/
-    index.ts                 All TypeScript interfaces (NuggetSpec, Task, Agent, WSEvent, FaceDescriptor, etc.)
+    index.ts                 All TypeScript interfaces (NuggetSpec, Task, Agent, WSEvent, FaceDescriptor, Player, PlayerProgress, etc.)
 ```
 
 ## State Management
@@ -57,7 +67,7 @@ Workspace JSON, skills, and rules auto-save to `localStorage` on every change an
 
 UI phases: `design` | `building` | `review` | `deploy` | `done`
 
-Main tabs: `workspace` | `mission` | `system` | `tests` (badge shows failing test count) | `team` (badge shows pending invite count)
+Main tabs: `workspace` | `mission` | `system` | `tests` (badge shows failing test count) | `team` (badge shows pending invite count) | `profile` (Me tab — shows ProfilePage)
 
 ## Communication with Backend
 

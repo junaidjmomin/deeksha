@@ -32,6 +32,9 @@ import { LocalRuntimeProvisioner } from './services/runtimeProvisioner.js';
 import { createRuntimeRouter } from './routes/runtime.js';
 import { SpecGraphService } from './services/specGraph.js';
 import { createSpecGraphRouter } from './routes/specGraph.js';
+import multiplayerRouter from './routes/multiplayer.js';
+import profileRouter from './routes/profile.js';
+import { createAuthMiddleware } from './middleware/authMiddleware.js';
 import { getAnthropicClient } from './utils/anthropicClient.js';
 import { getLanUrl } from './utils/lanUrl.js';
 import { getDevicesDir } from './utils/resourcePath.js';
@@ -348,15 +351,7 @@ function createApp(staticDir?: string, authToken?: string) {
 
   // Auth middleware for all other /api/* routes
   if (authToken) {
-    app.use('/api', (req, res, next) => {
-      if (req.method === 'OPTIONS') { next(); return; }
-      const header = req.headers.authorization;
-      if (!header || header !== `Bearer ${authToken}`) {
-        res.status(401).json({ detail: 'Unauthorized' });
-        return;
-      }
-      next();
-    });
+    app.use('/api', createAuthMiddleware(authToken));
   }
 
   // Dev-mode: accept API key from Electron process (which stores it encrypted)
@@ -390,6 +385,8 @@ function createApp(staticDir?: string, authToken?: string) {
   app.use('/api/hardware', createHardwareRouter({ store, hardwareService }));
   app.use('/api/workspace', createWorkspaceRouter());
   app.use('/api/devices', createDeviceRouter({ registry: deviceRegistry }));
+  app.use('/api/rooms', multiplayerRouter);
+  app.use('/api/me', profileRouter);
   app.use('/api/sessions/:sessionId/meetings', createMeetingRouter({ store, meetingService, meetingAgentService, sendEvent }));
   app.use('/api/spec-graph', createSpecGraphRouter({ specGraphService, compositionService, sendEvent }));
 

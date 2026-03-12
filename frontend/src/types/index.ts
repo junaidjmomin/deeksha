@@ -1,3 +1,26 @@
+// ── Multiplayer Types ──
+
+export interface PlayerProgress {
+  tasksTotal: number;
+  tasksDone: number;
+  testsPassing: number;
+  buildPhase: 'lobby' | 'planning' | 'executing' | 'testing' | 'deploying' | 'done';
+  buildTimeMs: number;
+  buildStartedAt?: number;
+}
+
+export interface Player {
+  peerId: string;
+  displayName: string;
+  avatar: string;
+  isHost: boolean;
+  isReady: boolean;
+  progress: PlayerProgress;
+  connected: boolean;
+}
+
+// ── Test Types ──
+
 export interface BehavioralTest {
   id?: string;
   when: string;

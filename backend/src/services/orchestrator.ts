@@ -560,4 +560,40 @@ export class Orchestrator {
   getTestResults(): TestRunResult {
     return this.testResults;
   }
+
+  /**
+   * Returns a summary of the completed build for recording to the database.
+   * Only valid after orchestrator.run() has finished.
+   */
+  getBuildSummary() {
+    const spec = this.session.spec;
+    const tasks = this.session.tasks;
+    const healthSummary = this.session.healthSummary;
+    const shownConcepts = this.teachingEngine.getShownConcepts();
+
+    return {
+      spec,
+      systemLevel: spec?.workflow?.system_level ?? 'explorer',
+      state: this.session.state as 'done' | 'error',
+      tasksTotal: tasks.length,
+      tasksCompleted: tasks.filter((t) => t.status === 'done').length,
+      testsTotal: this.testResults.total,
+      testsPassing: this.testResults.passed,
+      corrections: this.healthTracker.getCorrectionCycles(),
+      tokensInput: this.tokenTracker.inputTokens,
+      tokensOutput: this.tokenTracker.outputTokens,
+      costUsd: this.tokenTracker.costUsd,
+      healthScore: healthSummary?.score ?? null,
+      healthGrade: healthSummary?.grade ?? null,
+      usedBehavioralTests: (spec?.workflow?.behavioral_tests?.length ?? 0) > 0,
+      usedCustomFeedbackLoops: (spec?.workflow?.feedback_loops?.length ?? 0) > 0,
+      meetingInteractions: 0,
+      workspacePath: this.userWorkspace ? this.nuggetDir : undefined,
+      deployTarget: spec?.deployment?.target ?? undefined,
+      conceptsThisBuild: shownConcepts.map((c) => {
+        const [concept, subConcept] = c.split(':');
+        return { concept: concept ?? c, subConcept, headline: concept ?? c };
+      }),
+    };
+  }
 }

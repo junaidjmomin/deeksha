@@ -45,6 +45,10 @@ Do NOT update docs for internal implementation changes that don't affect the str
 - `CORS_ORIGIN` -- Override CORS origin in dev mode (default: `http://localhost:5173`)
 - `PORT` -- Backend port (default: 8000)
 - `OPENAI_API_KEY` -- Optional, enables audio features (STT via Whisper, TTS via OpenAI TTS)
+- `DATABASE_URL` -- Optional, Supabase Postgres connection string. When absent, all DB operations are no-ops (anonymous mode).
+- `SUPABASE_JWT_SECRET` -- Optional, enables JWT verification for Supabase auth. Without it, only legacy UUID tokens work.
+- `VITE_SUPABASE_URL` -- Frontend: Supabase project URL (optional, enables auth UI)
+- `VITE_SUPABASE_ANON_KEY` -- Frontend: Supabase anon key (optional, enables auth UI)
 
 ## Setup and Launch
 

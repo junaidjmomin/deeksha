@@ -70,6 +70,11 @@ export class HealthTracker {
     this.correctionCycles++;
   }
 
+  /** Return the total number of correction cycles recorded. */
+  getCorrectionCycles(): number {
+    return this.correctionCycles;
+  }
+
   /** Compute the current health score. */
   computeScore(): number {
     const tasksScore = this.tasksTotal > 0

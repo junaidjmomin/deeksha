@@ -5,6 +5,20 @@
    A warm, refined light theme inspired by Claude Desktop
    ═══════════════════════════════════════════════════════ */
 
+@import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap');
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('https://cdn.jsdelivr.net/npm/opendyslexic@1.0.5/fonts/OpenDyslexic-Regular.woff2') format('woff2');
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  src: url('https://cdn.jsdelivr.net/npm/opendyslexic@1.0.5/fonts/OpenDyslexic-Bold.woff2') format('woff2');
+  font-weight: 700;
+}
+
 @theme {
   /* ── Background Scale (warm light) ── */
   --color-atelier-deep: #FAF7F4;
@@ -39,16 +53,49 @@
 /* ── Base Styles ── */
 
 html {
-  font-family: var(--font-body);
+  font-family: var(--font-family-primary, var(--font-body));
   color: var(--color-atelier-text);
   background: var(--color-atelier-deep);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  /* Accessibility custom properties */
+  --font-family-primary: var(--font-body);
+  --font-size-base: 16px;
+  --line-height: 1.5;
+  --letter-spacing: 0;
+  --color-overlay: transparent;
+  --transition-duration: 0.3s;
 }
 
 body {
   margin: 0;
   overflow: hidden;
+  font-size: var(--font-size-base);
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-spacing);
+  transition: background-color var(--transition-duration);
+}
+
+/* ── Accessibility Color Overlay ── */
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-color: var(--color-overlay);
+  pointer-events: none;
+  z-index: -1;
+  transition: background-color var(--transition-duration);
+}
+
+/* ── Bionic Reading (bold first half) ── */
+strong {
+  font-weight: 700;
+}
+
+/* ── Smooth transitions for accessibility changes ── */
+* {
+  transition-duration: var(--transition-duration);
 }
 
 /* ── Glass Panels (frosted white) ── */

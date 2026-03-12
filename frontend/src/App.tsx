@@ -10,12 +10,16 @@ import TeachingToast from './components/shared/TeachingToast';
 import MeetingInviteToast from './components/shared/MeetingInviteToast';
 import MeetingModal from './components/Meeting/MeetingModal';
 import TeamPanel from './components/TeamPanel/TeamPanel';
+import ProfilePage from './components/Profile/ProfilePage';
 import SystemPanel from './components/SystemPanel/SystemPanel';
 import TestPanel from './components/TestPanel/TestPanel';
 import ReadinessBadge from './components/shared/ReadinessBadge';
 import LevelBadge from './components/shared/LevelBadge';
 import ModalHost from './components/shared/ModalHost';
 import UpdateBanner from './components/shared/UpdateBanner';
+import { AccessibilityProvider } from './contexts/AccessibilityContext';
+import { AuthProvider } from './contexts/AuthContext';
+import { AccessibilityToggle } from './components/shared/AccessibilityToggle';
 import { useWebSocket } from './hooks/useWebSocket';
 import { useHealthCheck } from './hooks/useHealthCheck';
 import { useBoardDetect } from './hooks/useBoardDetect';
@@ -66,13 +70,17 @@ export default function App() {
   }, [authReady]);
 
   return (
-    <BuildSessionProvider>
-      <AppWithBuildSession
-        blockCanvasRef={blockCanvasRef}
-        authReady={authReady}
-        deviceManifests={deviceManifests}
-      />
-    </BuildSessionProvider>
+    <AuthProvider>
+    <AccessibilityProvider>
+      <BuildSessionProvider>
+        <AppWithBuildSession
+          blockCanvasRef={blockCanvasRef}
+          authReady={authReady}
+          deviceManifests={deviceManifests}
+        />
+      </BuildSessionProvider>
+    </AccessibilityProvider>
+    </AuthProvider>
   );
 }
 
@@ -307,6 +315,7 @@ function AppShell({ blockCanvasRef, authReady, handleBuildEvent }: AppShellProps
         </div>
         <div className="flex items-center gap-3">
           {spec && <LevelBadge level={systemLevel} />}
+          <AccessibilityToggle />
           {uiState === 'design' && workspacePath && (
             <button
               onClick={handleLaunch}
@@ -390,6 +399,13 @@ function AppShell({ blockCanvasRef, authReady, handleBuildEvent }: AppShellProps
         {activeMainTab === 'team' && (
           <div className="w-full h-full">
             <TeamPanel />
+          </div>
+        )}
+
+        {/* Profile tab */}
+        {activeMainTab === 'profile' && (
+          <div className="w-full h-full overflow-hidden">
+            <ProfilePage />
           </div>
         )}
       </main>

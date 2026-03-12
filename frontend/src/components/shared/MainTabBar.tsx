@@ -1,6 +1,6 @@
 import type { Task, Agent } from '../../types';
 
-export type MainTab = 'workspace' | 'mission' | 'system' | 'tests' | 'team';
+export type MainTab = 'workspace' | 'mission' | 'system' | 'tests' | 'team' | 'profile';
 
 interface MainTabBarProps {
   activeTab: MainTab;
@@ -45,6 +45,11 @@ export default function MainTabBar({ activeTab, onTabChange, tasks, agents, pend
         active={activeTab === 'team'}
         onClick={() => onTabChange('team')}
         badge={pendingInviteCount && pendingInviteCount > 0 ? pendingInviteCount : undefined}
+      />
+      <TabButton
+        label="Me"
+        active={activeTab === 'profile'}
+        onClick={() => onTabChange('profile')}
       />
     </nav>
   );
