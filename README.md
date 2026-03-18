@@ -167,4 +167,5 @@ Deeksha/
 
 ## License
 
-[MIT](LICENSE) -- (c) 2026 Zoidberg
+[MIT](LICENSE) 
+
