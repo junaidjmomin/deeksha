@@ -79,6 +79,7 @@ export interface NuggetSpec {
 
 interface BlockJson {
   type: string;
+  id?: string;
   fields?: Record<string, unknown>;
   inputs?: Record<string, { block: BlockJson }>;
   next?: { block: BlockJson };

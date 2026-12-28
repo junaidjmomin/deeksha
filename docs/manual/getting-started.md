@@ -4,8 +4,8 @@
 
 | Requirement | Notes |
 |-------------|-------|
-| Node.js 20+ | Required. Download from [nodejs.org](https://nodejs.org) |
-| Anthropic API key | Required. Get one at [console.anthropic.com](https://console.anthropic.com) |
+| Node.js 22.12+ | Required. See [Local Setup](../getting-started.md) |
+| Anthropic API key | Only for intentional AI builds; not needed for frontend exploration |
 | Python 3.10+ | Optional. Needed only if your builds include test tasks |
 | ESP32 + mpremote | Optional. Needed only for hardware projects. Install with `pip install mpremote` |
 
@@ -14,29 +14,21 @@
 ### Option 1: Electron app (recommended)
 
 ```bash
-git clone https://github.com/junaidjmomin/elisa.git
-cd elisa
-npm install
-npm run dev
+git clone https://github.com/junaidjmomin/deeksha.git
+cd deeksha
+# Follow the explicit installation steps in docs/getting-started.md first.
+npm run dev:electron
 ```
 
-This starts the backend, frontend, and opens the Elisa window automatically.
+This starts the backend, frontend, and Electron window. Its startup hooks kill
+processes on ports 8000/5173. For a keyless preview or separate-process startup,
+use [Local Setup](../getting-started.md), which is the authoritative installation guide.
 
-### Option 2: Dev mode (two terminals)
+### Option 2: Browser development
 
-```bash
-# Terminal 1: Backend
-cd backend
-npm install
-npm run dev          # Starts on port 8000
-
-# Terminal 2: Frontend
-cd frontend
-npm install
-npm run dev          # Starts on port 5173
-```
-
-Open `http://localhost:5173` in your browser.
+Use the [frontend-only or separate backend instructions](../getting-started.md)
+with the checked-in lockfiles. The frontend-only mode opens at
+`http://localhost:5173` and deliberately remains offline until a backend is started.
 
 ## Setting your API key
 

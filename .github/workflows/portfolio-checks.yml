@@ -1,0 +1,58 @@
+name: Portfolio Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - run: python scripts/check_repository.py
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NODE_OPTIONS: --max-old-space-size=768
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install Frontend Dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build Frontend
+        run: npm run build
+      - name: Run Focused Frontend Tests
+        env:
+          NODE_OPTIONS: --max-old-space-size=768 --no-experimental-webstorage
+        run: |
+          npm run test -- \
+            src/components/BlockCanvas/blockDefinitions.test.ts \
+            src/components/BlockCanvas/blockInterpreter.test.ts \
+            src/components/BlockCanvas/blockInterpreter.device.test.ts \
+            src/components/BlockCanvas/WorkspaceSidebar.test.tsx \
+            src/components/BottomBar/BoardOutput.test.tsx \
+            src/components/BottomBar/BottomBar.test.tsx \
+            src/components/Meeting/FacePreview.test.tsx \
+            src/components/Meeting/TestDashboardCanvas.test.tsx \
+            src/components/Skills/SkillFlowEditor.test.tsx \
+            src/components/Skills/SkillQuestionModal.test.tsx \
+            src/components/shared/BoardDetectedModal.test.tsx \
+            src/components/shared/HumanGateModal.test.tsx \
+            src/components/shared/QuestionModal.test.tsx \
+            src/hooks/useBuildSession.test.ts \
+            src/hooks/useWebSocket.test.ts \
+            src/lib/examples/examples.test.ts \
+            src/lib/nuggetFile.test.ts \
+            --maxWorkers=1 --no-file-parallelism --maxConcurrency=1

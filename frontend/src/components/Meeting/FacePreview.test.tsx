@@ -41,7 +41,7 @@ describe('FacePreview', () => {
   it('applies className', () => {
     render(<FacePreview face={defaultFace} className="my-class" />);
     const svg = screen.getByTestId('face-preview');
-    expect(svg.className.baseVal).toContain('my-class');
+    expect(svg).toHaveClass('my-class');
   });
 
   // Base shapes
@@ -179,25 +179,25 @@ describe('FacePreview', () => {
   it('applies idle state class by default', () => {
     render(<FacePreview face={defaultFace} />);
     const svg = screen.getByTestId('face-preview');
-    expect(svg.className.baseVal).toContain('face-state-idle');
+    expect(svg).toHaveClass('face-state-idle');
   });
 
   it('applies listening state class', () => {
     render(<FacePreview face={defaultFace} state="listening" />);
     const svg = screen.getByTestId('face-preview');
-    expect(svg.className.baseVal).toContain('face-state-listening');
+    expect(svg).toHaveClass('face-state-listening');
   });
 
   it('applies thinking state class', () => {
     render(<FacePreview face={defaultFace} state="thinking" />);
     const svg = screen.getByTestId('face-preview');
-    expect(svg.className.baseVal).toContain('face-state-thinking');
+    expect(svg).toHaveClass('face-state-thinking');
   });
 
   it('applies speaking state class', () => {
     render(<FacePreview face={defaultFace} state="speaking" />);
     const svg = screen.getByTestId('face-preview');
-    expect(svg.className.baseVal).toContain('face-state-speaking');
+    expect(svg).toHaveClass('face-state-speaking');
   });
 
   // Face color applied

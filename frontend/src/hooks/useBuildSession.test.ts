@@ -520,6 +520,27 @@ describe('useBuildSession', () => {
       act(() => result.current.handleEvent({ type: 'user_question', task_id: 'task-1', questions }));
       expect(result.current.questionRequest).toEqual({ task_id: 'task-1', questions });
     });
+
+    it('unwraps questions from a tool payload object', () => {
+      const { result } = renderHook(() => useBuildSession());
+      const questions = [{ question: 'Pick a color', header: 'Color', options: [{ label: 'Red', description: '' }], multiSelect: false }];
+      act(() => result.current.handleEvent({ type: 'user_question', task_id: 'task-1', questions: { questions } }));
+      expect(result.current.questionRequest).toEqual({ task_id: 'task-1', questions });
+    });
+
+    it.each([
+      {},
+      { questions: 'invalid' },
+      { questions: [] },
+      { questions: [null] },
+      { questions: [{ question: 'Incomplete' }] },
+      { questions: [{ question: 'Pick', header: 'Color', options: [null], multiSelect: false }] },
+    ])('does not open a modal for malformed or empty payload %j', (questions) => {
+      const { result } = renderHook(() => useBuildSession());
+      act(() => result.current.handleEvent({ type: 'user_question', task_id: 'task-1', questions }));
+      expect(result.current.questionRequest).toBeNull();
+      expect(result.current.events.at(-1)?.type).toBe('user_question');
+    });
   });
 
   // === skill_question ===

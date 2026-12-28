@@ -9,8 +9,7 @@ interface Props {
   onClose: () => void;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export default function HumanGateModal({ taskId, question, context, sessionId, onClose }: Props) {
+export default function HumanGateModal({ question, context, sessionId, onClose }: Props) {
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [submitting, setSubmitting] = useState(false);

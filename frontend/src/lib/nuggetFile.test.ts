@@ -21,12 +21,12 @@ const portals: Portal[] = [
     id: 'p1',
     name: 'My ESP32',
     description: 'An ESP32 board',
-    mechanism: 'serial',
+    mechanism: 'cli',
     status: 'unconfigured',
     capabilities: [
       { id: 'led-on', name: 'LED on', kind: 'action', description: 'Turn LED on' },
     ],
-    serialConfig: { baudRate: 115200, boardType: 'esp32' },
+    cliConfig: { command: 'esp32-tool', installHint: 'Install the ESP32 CLI tool' },
   },
 ];
 

@@ -15,8 +15,9 @@ Express 5 + WebSocket server. Orchestrates AI agents, manages build sessions, an
 ## Dev Commands
 
 ```bash
-npm run dev          # Start with tsx watch (port 8000, auto-reload)
-npm run start        # Production start
+npm run dev          # Start with tsx (port 8000)
+npm run dev:watch    # Start with automatic reload
+npm run start        # Same tsx entry point; not a production-hardening preset
 npm run test         # Vitest (single run)
 npm run test:watch   # Vitest (watch mode)
 ```

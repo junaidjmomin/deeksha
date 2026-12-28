@@ -555,7 +555,7 @@ describe('blockInterpreter', () => {
           { id: 'btn-press', name: 'Button pressed', kind: 'event', description: 'Button event' },
           { id: 'read-temp', name: 'Read temperature', kind: 'query', description: 'Read temp sensor' },
         ],
-        cliConfig: { command: 'my-tool', args: ['--verbose'] },
+        cliConfig: { command: 'my-tool --verbose' },
       },
       {
         id: 'portal-2',
@@ -673,7 +673,7 @@ describe('blockInterpreter', () => {
           id: 'portal-params',
           name: 'Param Board',
           description: 'Board with param capabilities',
-          mechanism: 'serial',
+          mechanism: 'auto',
           status: 'unconfigured',
           capabilities: [
             {

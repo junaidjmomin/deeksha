@@ -4,9 +4,9 @@ import QuestionModal from './QuestionModal';
 import type { QuestionPayload } from '../../types';
 
 // Mock authFetch at module level
-const mockAuthFetch = vi.fn(async () => ({ ok: true, json: async () => ({}) }));
+const mockAuthFetch = vi.fn<typeof import('../../lib/apiClient').authFetch>();
 vi.mock('../../lib/apiClient', () => ({
-  authFetch: (...args: unknown[]) => mockAuthFetch(...args),
+  authFetch: (...args: Parameters<typeof mockAuthFetch>) => mockAuthFetch(...args),
 }));
 
 const singleSelectQuestion: QuestionPayload = {

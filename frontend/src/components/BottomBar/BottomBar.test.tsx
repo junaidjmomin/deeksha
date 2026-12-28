@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import BottomBar from './BottomBar';
+import type { BoardInfo } from '../../hooks/useBoardDetect';
 import { useBuildSessionContext } from '../../contexts/BuildSessionContext';
 import { useWorkspaceContext } from '../../contexts/WorkspaceContext';
 import { defaultBuildSessionValue, defaultWorkspaceValue } from '../../test-utils/renderWithProviders';
@@ -22,7 +23,7 @@ beforeEach(() => {
 function renderBottomBar(overrides?: {
   buildSession?: Partial<typeof defaultBuildSessionValue>;
   workspace?: Partial<typeof defaultWorkspaceValue>;
-  boardInfo?: { port: string; board?: string; boardType?: string; vendorId?: string } | null;
+  boardInfo?: BoardInfo | null;
 }) {
   if (overrides?.buildSession) {
     vi.mocked(useBuildSessionContext).mockReturnValue({
@@ -64,7 +65,7 @@ describe('BottomBar', () => {
     });
 
     it('shows Board tab when boardInfo is present', () => {
-      renderBottomBar({ boardInfo: { port: '/dev/ttyUSB0', board: 'ESP32' } });
+      renderBottomBar({ boardInfo: { port: '/dev/ttyUSB0', boardType: 'ESP32' } });
       expect(screen.getByText('Board')).toBeInTheDocument();
     });
 
@@ -220,7 +221,7 @@ describe('BottomBar', () => {
     });
 
     it('shows green pulse dot on Board tab when boardInfo is connected', () => {
-      renderBottomBar({ boardInfo: { port: '/dev/ttyUSB0', board: 'ESP32' } });
+      renderBottomBar({ boardInfo: { port: '/dev/ttyUSB0', boardType: 'ESP32' } });
       const badge = screen.getByTestId('badge-board-connected');
       expect(badge).toBeInTheDocument();
       expect(badge.className).toContain('animate-pulse');

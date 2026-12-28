@@ -47,6 +47,26 @@ describe('TestDashboardCanvas', () => {
     expect(screen.getByText('0')).toBeInTheDocument();
   });
 
+  it('keeps pending status and normalizes legacy or unknown statuses', () => {
+    const canvasState = {
+      type: 'test-dashboard',
+      data: {
+        tests: [
+          { name: 'queued', status: 'pending' },
+          { name: 'legacy_pass', passed: true },
+          { name: 'legacy_fail', passed: false },
+          { name: 'unknown', status: 'unexpected' },
+        ],
+      },
+    };
+    render(<TestDashboardCanvas {...defaultProps} canvasState={canvasState} />);
+    expect(screen.getByText('...')).toBeInTheDocument();
+    expect(screen.getAllByText('PASS')).toHaveLength(1);
+    expect(screen.getAllByText('FAIL')).toHaveLength(2);
+    expect(screen.getByText('1 passing')).toBeInTheDocument();
+    expect(screen.getByText('2 failing')).toBeInTheDocument();
+  });
+
   it('shows error stack traces', () => {
     const canvasState = {
       type: 'test-dashboard',

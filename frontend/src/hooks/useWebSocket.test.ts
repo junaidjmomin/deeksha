@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useWebSocket, MAX_RETRIES } from './useWebSocket';
+import type { WSEvent } from '../types';
 
 // Minimal mock WebSocket that lets tests trigger lifecycle events
 class MockWebSocket {
@@ -401,7 +402,7 @@ describe('useWebSocket', () => {
     agents: [{ name: 'Sparky', role: 'builder', persona: '', status: 'working' }],
   };
 
-  async function reconnect(onEvent: ReturnType<typeof vi.fn>) {
+  async function reconnect(onEvent: (event: WSEvent) => void) {
     renderHook(() => useWebSocket({ sessionId: 'sess-1', onEvent }));
     act(() => MockWebSocket.instances[0].simulateOpen());
     act(() => MockWebSocket.instances[0].simulateClose());

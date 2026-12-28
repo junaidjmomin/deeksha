@@ -1,57 +1,81 @@
-# Getting Started
+# Local Setup
 
-## Prerequisites
+## Requirements
 
-| Requirement | Version | Notes |
-|-------------|---------|-------|
-| Node.js | 20+ | Required |
-| npm | 10+ | Comes with Node.js |
-| `ANTHROPIC_API_KEY` | -- | Environment variable. Get one at [console.anthropic.com](https://console.anthropic.com) |
-| Claude Agent SDK | -- | Installed automatically via `npm install` in the backend. |
-| Python + pytest | 3.10+ | Optional. Only needed if builds include test tasks. |
-| ESP32 + mpremote | -- | Optional. Only needed for hardware deployment. `pip install mpremote` |
+Use Node.js **22.12+** and npm. Vite 7 requires a newer Node release than the previous blanket "20+" instruction; a current Node 22 LTS installation is the recommended baseline. Git is needed for generated-project history.
 
-## Install and Run
+The root, `backend/`, and `frontend/` are separate npm projects, each with a lockfile. There are no npm workspaces. Run the commands below from the repository root unless stated otherwise.
 
-```bash
-git clone https://github.com/junaidjmomin/deeksha.git
-cd deeksha
-npm install          # Installs root, backend, and frontend deps automatically
-npm run dev          # Starts backend (port 8000) + frontend (port 5173)
+## Frontend Only: Safe, Keyless Preview
+
+```sh
+npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+npm run dev --prefix frontend -- --host 127.0.0.1 --port 5173 --strictPort
 ```
 
-Open `http://localhost:5173` in your browser.
+Open <http://localhost:5173>. The example picker loads bundled block workspaces; selecting one does not generate or deploy a project. The offline readiness badge and failed `/api` proxy requests are expected without the backend. Do not press GO expecting a build.
 
-To run as a desktop app instead: `npm run dev:electron`
+No `.env` file, backend, cloud account, device, or API key is required. Use a fresh browser profile when taking screenshots so saved personal workspaces are not included.
 
-## First Build Session
+## Install the Full Development Toolchain
 
-1. **Design** -- Drag blocks from the palette onto the canvas. At minimum, add a `project_goal` block with a description of what you want to build.
-2. **Press Go** -- The large floating button sends your block workspace to the backend as a ProjectSpec JSON.
-3. **Watch** -- The right sidebar shows a task dependency graph. Agents appear, pick up tasks, and stream output. The bottom bar fills with git commits, test results, and teaching moments.
-4. **Interact** -- If you placed a "check with me" block, the build pauses with a modal asking for your approval. Agents may also ask questions mid-build.
-5. **Done** -- When the session completes, you have a working project with git history.
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm ci --prefix backend --ignore-scripts --no-audit --no-fund
+npm ci --prefix frontend --ignore-scripts --no-audit --no-fund
+```
 
-## Skills and Rules
+`--ignore-scripts` intentionally skips the root hooks: `preinstall` kills processes on ports 8000/5173 and `postinstall` runs additional installs. It also skips Electron's binary download. For desktop development only, explicitly install that local binary after reviewing the dependency scripts:
 
-After your first build, try extending your agents with custom Skills and Rules.
+```sh
+node node_modules/electron/install.js
+```
 
-**Create a Skill** -- Open the Skills modal from the sidebar (wrench icon). Give it a name, a prompt, and a category (`agent`, `feature`, or `style`). Drag a "Use Skill" block onto the canvas to include it in your next build.
+Native serial dependencies may need a platform-specific rebuild for hardware/Electron use; that path is not exercised by the frontend preview.
 
-**Create a Rule** -- Open the Rules modal from the sidebar (shield icon). Rules are guardrails that trigger automatically (`always`, `on_task_complete`, `on_test_fail`, `before_deploy`). Drag an "Apply Rule" block onto the canvas.
+## Optional Backend
 
-**Composite Skills** -- Open the flow editor inside the Skills modal to chain steps together: ask the user a question, branch on the answer, run agents, and invoke other skills. Use `{{key}}` syntax to reference context variables between steps.
+In a second terminal, start without provider credentials for degraded local API/device-manifest inspection:
 
-Skills and Rules have separate sidebar buttons for quick access.
+```sh
+npm run dev --prefix backend
+```
 
-## Troubleshooting
+This runs `tsx src/server.ts` (not watch mode) on `127.0.0.1:8000`. `npm run dev:watch --prefix backend` enables reloads. The frontend proxies `/api` and `/ws` to port 8000; `/api/health` is unauthenticated. Other `/api` routes require the development bearer token supplied by the browser client.
 
-**Backend won't start** -- Confirm `ANTHROPIC_API_KEY` is set in your environment. The server needs it for the meta-planner and teaching engine.
+For **intentional paid AI use only**, copy `backend/.env.example` to `backend/.env` and supply your own new Anthropic key locally. Keep it untracked; never put a key in frontend variables. The backend loads dotenv relative to its working directory, so using `--prefix backend` matters. Startup and health checks contact Anthropic when a key is present. A missing key produces degraded health, not a server-start failure. Do not reuse credentials found in repository history.
 
-**WebSocket disconnects** -- The frontend auto-reconnects. If the backend crashed, restart it and create a new session.
+| Variable | Scope / behavior |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Required for AI planning, execution, meetings, and text runtime; not for the editor |
+| `OPENAI_API_KEY` | Optional; enables runtime speech transcription and synthesis |
+| `CLAUDE_MODEL` | Optional agent/planner override; default in `backend/src/utils/constants.ts` |
+| `NARRATOR_MODEL` | Optional narrator/meeting model override; default in the same constants file |
+| `HOST` / `PORT` | Backend bind address and port; defaults `127.0.0.1` / `8000` |
+| `CORS_ORIGIN` | Defaults to `http://localhost:5173` |
+| `DEEKSHA_AUTH_TOKEN` | Standalone server override; the browser currently uses a fixed dev token, so overrides require client changes |
+| `DEEKSHA_WORKSPACE_ROOT` | Optional workspace containment boundary used by path validation |
+| `RUNTIME_URL` | Optional URL advertised to runtime devices; not needed for frontend exploration |
 
-**ESP32 not detected** -- Check USB connection. Supported chips: CP210x (Heltec WiFi LoRa 32 V3), ESP32-S3 Native USB, CH9102.
+Keep the backend on loopback. Do not expose the development token or use this configuration as public hosting. Generated agents and portals can invoke tools; choose an empty disposable project directory, not this source checkout or another valuable repository.
 
-**Tests fail with "pytest not found"** -- Install Python and pytest: `pip install pytest pytest-cov`. The test runner calls `pytest tests/ -v --cov=src`.
+## Desktop and Optional Integrations
 
-**Port conflicts** -- Backend defaults to 8000, frontend to 5173. Change in `backend/src/server.ts` and `frontend/vite.config.ts` respectively.
+After installing the Electron binary, `npm run dev:electron` builds the Electron sources and starts the three processes. This command and root `npm run dev` both have hooks that kill processes using the default ports. Prefer the separate commands above when sharing a development machine. Desktop startup has a settings flow for API keys; do not enter credentials for a keyless review.
+
+Python tooling is needed only for relevant generated-project tests and device workflows. Install it in a project-local or private virtual environment, not globally. USB flashing, BOX-3 firmware builds, `gcloud` deployment, and live voice conversations need their own dependencies and credentials. See the [documentation index](INDEX.md); none are required or certified by the portfolio preview.
+
+## Verification Commands
+
+```sh
+npm run build --prefix frontend
+npm run lint --prefix frontend
+npm test --prefix frontend
+npm run lint --prefix backend
+npm test --prefix backend
+npm run build:backend
+npm run build:electron
+npm run test:electron
+```
+
+Run tests without provider credentials and with external API access blocked if you require an offline guarantee. Many integration tests mock providers/hardware and some start local HTTP servers. The root `build:frontend` command runs Vite without TypeScript checking; use the frontend package's `build` above for the stronger check. See [Verification](verification.md) for actual results rather than assuming all commands pass.

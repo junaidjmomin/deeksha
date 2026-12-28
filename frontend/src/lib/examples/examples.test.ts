@@ -1,7 +1,37 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect } from 'vitest';
 import { EXAMPLE_NUGGETS } from './index';
 import { interpretWorkspace } from '../../components/BlockCanvas/blockInterpreter';
+
+interface ExampleBlock {
+  type: string;
+  fields?: Record<string, unknown>;
+  next?: { block: ExampleBlock };
+  inputs?: Record<string, { block?: ExampleBlock }>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isExampleBlock(value: unknown): value is ExampleBlock {
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
+  if (value.fields !== undefined && !isRecord(value.fields)) return false;
+  if (value.next !== undefined && (!isRecord(value.next) || !isExampleBlock(value.next.block))) return false;
+  if (value.inputs !== undefined) {
+    if (!isRecord(value.inputs)) return false;
+    if (!Object.values(value.inputs).every(input => isRecord(input)
+      && (input.block === undefined || isExampleBlock(input.block)))) return false;
+  }
+  return true;
+}
+
+function getExampleBlocks(workspace: Record<string, unknown> | undefined): ExampleBlock[] {
+  const blocks = workspace?.blocks;
+  if (!isRecord(blocks) || !Array.isArray(blocks.blocks) || !blocks.blocks.every(isExampleBlock)) {
+    throw new Error('Expected a serialized example workspace');
+  }
+  return blocks.blocks;
+}
 
 describe('bundled example nuggets', () => {
   it('exports at least one example', () => {
@@ -24,9 +54,8 @@ describe('bundled example nuggets', () => {
       });
 
       it('contains a nugget_goal block', () => {
-        const ws = example.workspace as any;
-        const blocks = ws.blocks?.blocks ?? [];
-        const hasGoal = blocks.some((b: any) => b.type === 'nugget_goal');
+        const blocks = getExampleBlocks(example.workspace);
+        const hasGoal = blocks.some(b => b.type === 'nugget_goal');
         expect(hasGoal).toBe(true);
       });
 
@@ -86,9 +115,8 @@ describe('bundled example nuggets', () => {
     const showcase = EXAMPLE_NUGGETS.find((e) => e.id === 'skill-showcase')!;
     const compositeSkill = showcase.skills.find(s => s.category === 'composite')!;
     expect(compositeSkill.workspace).toBeDefined();
-    const ws = compositeSkill.workspace as any;
-    expect(ws.blocks.blocks).toBeDefined();
-    expect(ws.blocks.blocks[0].type).toBe('skill_flow_start');
+    const blocks = getExampleBlocks(compositeSkill.workspace);
+    expect(blocks[0].type).toBe('skill_flow_start');
   });
 
   it('skillShowcase example includes an always-trigger rule', () => {
@@ -99,19 +127,19 @@ describe('bundled example nuggets', () => {
 
   it('skillShowcase example uses use_skill and use_rule blocks on canvas', () => {
     const showcase = EXAMPLE_NUGGETS.find((e) => e.id === 'skill-showcase')!;
-    const ws = showcase.workspace as any;
-    const allBlocks: any[] = [];
-    function collect(block: any) {
+    const blocks = getExampleBlocks(showcase.workspace);
+    const allBlocks: ExampleBlock[] = [];
+    function collect(block: ExampleBlock | undefined) {
       if (!block) return;
       allBlocks.push(block);
       if (block.next?.block) collect(block.next.block);
       if (block.inputs) {
-        for (const input of Object.values(block.inputs) as any[]) {
-          if ((input as any)?.block) collect((input as any).block);
+        for (const input of Object.values(block.inputs)) {
+          if (input.block) collect(input.block);
         }
       }
     }
-    for (const b of ws.blocks.blocks) collect(b);
+    for (const b of blocks) collect(b);
     const types = allBlocks.map(b => b.type);
     expect(types).toContain('use_skill');
     expect(types).toContain('use_rule');
@@ -119,12 +147,12 @@ describe('bundled example nuggets', () => {
 
   // Ensure every skill/rule defined in an example has a corresponding workspace block
   describe('skill/rule block alignment', () => {
-    function collectBlockTypes(block: any, results: Array<{ type: string; fields: Record<string, string> }> = []): typeof results {
+    function collectBlockTypes(block: ExampleBlock | undefined, results: Array<{ type: string; fields: Record<string, unknown> }> = []): typeof results {
       if (!block) return results;
       results.push({ type: block.type, fields: block.fields ?? {} });
       if (block.next?.block) collectBlockTypes(block.next.block, results);
       if (block.inputs) {
-        for (const input of Object.values(block.inputs) as any[]) {
+        for (const input of Object.values(block.inputs)) {
           if (input?.block) collectBlockTypes(input.block, results);
         }
       }
@@ -134,8 +162,7 @@ describe('bundled example nuggets', () => {
     for (const example of EXAMPLE_NUGGETS) {
       if (example.skills.length > 0) {
         it(`${example.name}: every skill has a use_skill block`, () => {
-          const ws = example.workspace as any;
-          const blocks = (ws.blocks?.blocks ?? []).flatMap((b: any) => collectBlockTypes(b));
+          const blocks = getExampleBlocks(example.workspace).flatMap(b => collectBlockTypes(b));
           const skillBlockIds = blocks
             .filter((b) => b.type === 'use_skill')
             .map((b) => b.fields.SKILL_ID);
@@ -148,8 +175,7 @@ describe('bundled example nuggets', () => {
 
       if (example.rules.length > 0) {
         it(`${example.name}: every rule has a use_rule block`, () => {
-          const ws = example.workspace as any;
-          const blocks = (ws.blocks?.blocks ?? []).flatMap((b: any) => collectBlockTypes(b));
+          const blocks = getExampleBlocks(example.workspace).flatMap(b => collectBlockTypes(b));
           const ruleBlockIds = blocks
             .filter((b) => b.type === 'use_rule')
             .map((b) => b.fields.RULE_ID);

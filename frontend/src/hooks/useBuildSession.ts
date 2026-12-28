@@ -27,6 +27,18 @@ export interface QuestionRequest {
   questions: QuestionPayload[];
 }
 
+function isQuestionPayload(value: unknown): value is QuestionPayload {
+  if (typeof value !== 'object' || value === null) return false;
+  if (!('question' in value) || typeof value.question !== 'string'
+    || !('header' in value) || typeof value.header !== 'string'
+    || !('multiSelect' in value) || typeof value.multiSelect !== 'boolean'
+    || !('options' in value) || !Array.isArray(value.options)) return false;
+  return value.options.every((option: unknown) =>
+    typeof option === 'object' && option !== null
+    && 'label' in option && typeof option.label === 'string'
+    && 'description' in option && typeof option.description === 'string');
+}
+
 export interface ErrorNotification {
   message: string;
   recoverable: boolean;
@@ -394,12 +406,19 @@ function handleWSEvent(state: BuildSessionState, event: WSEvent, deploySteps: Ar
         gateRequest: { task_id: event.task_id, question: event.question, context: event.context },
       };
 
-    case 'user_question':
+    case 'user_question': {
+      const questions: unknown = Array.isArray(event.questions)
+        ? event.questions
+        : event.questions.questions;
+      if (!Array.isArray(questions) || questions.length === 0 || !questions.every(isQuestionPayload)) {
+        return { ...state, events };
+      }
       return {
         ...state,
         events,
-        questionRequest: { task_id: event.task_id, questions: event.questions },
+        questionRequest: { task_id: event.task_id, questions },
       };
+    }
 
     case 'session_complete':
       return {

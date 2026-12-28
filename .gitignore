@@ -14,6 +14,11 @@ __pycache__/
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.example
+!.env.*.example
+!**/.env.example
+!**/.env.*.example
 
 # IDE
 .vscode/
@@ -32,6 +37,25 @@ nul
 
 # Test coverage
 coverage/
+*.log
+test-results*.txt
+test-after-fix.txt
+test-current.txt
+test-results/
+playwright-report/
+
+# Private runtime data and isolated browser automation profiles
+.deeksha/
+.deeksha-sessions/
+.elisa/
+.chrome-profile/
+.chromium-profile/
+chrome-profile/
+browser-profile/
+chrome-user-data/
+runtime_config.json
+runtime-config.json
+*.deeksha
 
 # Electron
 release/

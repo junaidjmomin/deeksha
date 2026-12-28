@@ -12,7 +12,7 @@ const samplePlugin: DeviceManifest = {
   version: '1.0.0',
   description: 'Sensor node plugin',
   colour: 120,
-  board: { type: 'esp32-s3', detection: { usb_vid: '0x1A86', usb_pid: '0x55D4' } },
+  board: { type: 'esp32-s3', variant: 'heltec', connection: 'serial', detection: { usb_vid: '0x1A86', usb_pid: '0x55D4' } },
   capabilities: [],
   blocks: [],
   deploy: {},

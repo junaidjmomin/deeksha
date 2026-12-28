@@ -2,6 +2,9 @@
 
 React + Vite + Blockly SPA. The visual editor and build monitoring interface.
 
+For a keyless frontend-only preview and supported Node version, see
+[Local Setup](../docs/getting-started.md). Offline backend status is expected in that mode.
+
 ## Stack
 
 - React 19.2, TypeScript 5.9, Vite 7.3

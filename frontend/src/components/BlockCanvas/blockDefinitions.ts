@@ -858,8 +858,8 @@ export function registerBlocks(): void {
       // When capability changes, rebuild param inputs
       capDropdown.setValidator((newValue: string) => {
         removeParamInputs(this);
-        if (newValue) {
-          const portalId = portalDropdown.getValue();
+        const portalId = portalDropdown.getValue();
+        if (newValue && portalId) {
           // Defer to next tick so Blockly has finished updating the field value
           setTimeout(() => addParamInputs(this, portalId, newValue, kind), 0);
         }

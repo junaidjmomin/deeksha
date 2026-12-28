@@ -55,6 +55,7 @@ describe('Device block interpretation', () => {
     const spec = interpretWorkspace(ws, [], [], [], mockManifests);
     expect(spec.devices).toHaveLength(1);
     expect(spec.devices![0].pluginId).toBe('test-sensor');
+    expect(spec.devices![0].instanceId).toBe(sensorBlock.id);
     expect(spec.devices![0].fields.ENABLED).toBe(true);
   });
 
@@ -67,6 +68,15 @@ describe('Device block interpretation', () => {
     expect(spec.devices).toHaveLength(2);
     expect(spec.devices![0].pluginId).toBe('test-sensor');
     expect(spec.devices![1].pluginId).toBe('test-cloud');
+  });
+
+  it('falls back to block type when a serialized device has no ID', () => {
+    const ws = { blocks: { blocks: [{
+      type: 'nugget_goal', fields: { GOAL_TEXT: 'test' },
+      next: { block: { type: 'test_sensor', fields: { ENABLED: true } } },
+    }] } };
+    const spec = interpretWorkspace(ws, [], [], [], mockManifests);
+    expect(spec.devices![0].instanceId).toBe('test_sensor');
   });
 
   it('ignores blocks that do not match any manifest', () => {

@@ -20,7 +20,9 @@ function parseTests(data: Record<string, unknown>): TestEntry[] {
   if (!Array.isArray(data.tests)) return [];
   return data.tests.map((t: Record<string, unknown>) => ({
     name: String(t.name ?? ''),
-    status: (t.status as string) ?? (t.passed ? 'passed' : 'failed'),
+    status: t.status === 'passed' || t.status === 'failed' || t.status === 'pending'
+      ? t.status
+      : (t.passed ? 'passed' : 'failed'),
     expected: t.expected ? String(t.expected) : undefined,
     actual: t.actual ? String(t.actual) : undefined,
     error: t.error ? String(t.error) : undefined,
