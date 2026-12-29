@@ -61,6 +61,10 @@ The backend keeps sessions in memory, with JSON checkpoints for recovery; genera
 Local checks passed the production frontend build, 503 focused frontend tests
 and 175 backend DAG/schema tests. These do not validate live AI or deployment.
 
+Full CI also passed 1,475 frontend and 2,864 backend tests. Known dependency
+findings remain, including two critical backend findings; see
+[Dependency Security](docs/dependency-security.md) before running the server.
+
 - AI builds, meetings, and text runtime require an Anthropic key. Voice runtime additionally uses OpenAI. The preview does not exercise either provider.
 - Cloud Run deployment invokes `gcloud`; device deployment can flash attached hardware. Neither is part of the safe preview or portfolio verification.
 - Agent tools can execute commands and write files. Use a disposable workspace, inspect permissions, and do not treat the app as a security sandbox.

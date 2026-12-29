@@ -25,7 +25,7 @@
     "postinstall": "node scripts/install-deps.mjs"
   },
   "devDependencies": {
-    "concurrently": "9.2.1",
+    "concurrently": "9.2.5",
     "electron": "^35.1.2",
     "electron-builder": "^26.0.12",
     "esbuild": "^0.25.4",

@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
       - uses: actions/cache@v4
         with:
           path: |
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
       - uses: actions/cache@v4
         with:
           path: |
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
       - uses: actions/cache@v4
         with:
           path: |
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
       - uses: actions/cache@v4
         with:
           path: |
@@ -82,7 +82,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '22'
       - uses: actions/cache@v4
         with:
           path: |
@@ -91,6 +91,12 @@ jobs:
             frontend/node_modules
           key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
       - run: npm install
-      - run: npm audit --audit-level=high
-      - run: cd backend && npm audit --audit-level=high
-      - run: cd frontend && npm audit --audit-level=high
+      - name: Audit All Dependency Scopes
+        shell: bash
+        run: |
+          status=0
+          for project in . backend frontend; do
+            echo "Auditing $project"
+            npm --prefix "$project" audit --audit-level=high || status=1
+          done
+          exit "$status"
